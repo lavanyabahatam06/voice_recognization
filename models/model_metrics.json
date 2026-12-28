@@ -1,0 +1,152 @@
+{
+  "generated_at": "2026-12-28 13:16:17",
+  "dataset": {
+    "total_clips": 990,
+    "clean_clips": 30,
+    "class_counts": {
+      "Poor": 480,
+      "Good": 270,
+      "Moderate": 240
+    },
+    "noise_counts": {
+      "1": 960,
+      "0": 30
+    },
+    "snr_levels_db": [
+      0,
+      5,
+      10,
+      15,
+      99
+    ],
+    "noise_types": [
+      "airport",
+      "babble",
+      "car",
+      "exhibition",
+      "none",
+      "restaurant",
+      "station",
+      "street",
+      "train"
+    ],
+    "sample_rate_hz": 8000
+  },
+  "evaluation_protocol": "StratifiedGroupKFold with the IEEE sentence id as group: train and test never share a sentence; CV metrics use 5 such splits.",
+  "quality_model": {
+    "cv_accuracy_mean": 0.8858585858585858,
+    "cv_accuracy_std": 0.03906884768851254,
+    "cv_f1_macro_mean": 0.8638851391622937,
+    "cv_f1_macro_std": 0.050505144797823275,
+    "cv_precision_macro_mean": 0.8684419779640571,
+    "cv_recall_macro_mean": 0.8631172839506173,
+    "test_accuracy": 0.9444444444444444,
+    "test_precision_macro": 0.9333661865441526,
+    "test_recall_macro": 0.9444444444444445,
+    "test_f1_macro": 0.9380507968808334,
+    "confusion_matrix": {
+      "labels": [
+        "Good",
+        "Moderate",
+        "Poor"
+      ],
+      "values": [
+        [
+          54,
+          0,
+          0
+        ],
+        [
+          4,
+          43,
+          1
+        ],
+        [
+          1,
+          5,
+          90
+        ]
+      ]
+    }
+  },
+  "noise_model": {
+    "cv_accuracy_mean": 1.0,
+    "cv_accuracy_std": 0.0,
+    "cv_f1_macro_mean": 1.0,
+    "cv_f1_macro_std": 0.0,
+    "cv_precision_macro_mean": 1.0,
+    "cv_recall_macro_mean": 1.0,
+    "test_accuracy": 1.0,
+    "test_precision_macro": 1.0,
+    "test_recall_macro": 1.0,
+    "test_f1_macro": 1.0,
+    "confusion_matrix": {
+      "labels": [
+        "0",
+        "1"
+      ],
+      "values": [
+        [
+          6,
+          0
+        ],
+        [
+          0,
+          192
+        ]
+      ]
+    }
+  },
+  "top_features": [
+    {
+      "feature": "mfcc1_mean",
+      "importance": 0.0982
+    },
+    {
+      "feature": "mel_mean",
+      "importance": 0.0965
+    },
+    {
+      "feature": "mfcc1_std",
+      "importance": 0.0806
+    },
+    {
+      "feature": "centroid_std",
+      "importance": 0.0456
+    },
+    {
+      "feature": "mfcc3_std",
+      "importance": 0.0436
+    },
+    {
+      "feature": "mfcc2_std",
+      "importance": 0.0397
+    },
+    {
+      "feature": "mfcc7_std",
+      "importance": 0.0344
+    },
+    {
+      "feature": "rms_std",
+      "importance": 0.0316
+    },
+    {
+      "feature": "bandwidth_std",
+      "importance": 0.0293
+    },
+    {
+      "feature": "flatness_std",
+      "importance": 0.0264
+    },
+    {
+      "feature": "mfcc6_std",
+      "importance": 0.0246
+    },
+    {
+      "feature": "rolloff_std",
+      "importance": 0.0238
+    }
+  ],
+  "feature_count": 74,
+  "classifier": "RandomForestClassifier(300 trees, class_weight=balanced)"
+}

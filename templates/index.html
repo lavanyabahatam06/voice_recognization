@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Analyze | Speech Quality &amp; Noise Detection{% endblock %}
+{% block content %}
+<section class="hero card glow-border text-center p-5 mb-4">
+  <h1 class="display-6 fw-bold mb-2">AI-Based Speech Quality<br class="d-none d-md-inline"> and Noise Detection</h1>
+  <p class="text-secondary mx-auto" style="max-width: 46rem;">
+    Record from your microphone or upload a speech clip. The system extracts
+    MFCC, Mel spectrogram, zero-crossing, energy and spectral features, grades
+    the recording <span class="text-info">Good / Moderate / Poor</span>, detects
+    background noise, and can generate a noise-reduced copy for comparison.
+  </p>
+</section>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="card h-100 p-4">
+      <h2 class="h5 mb-3"><i class="bi bi-mic-fill text-info me-2"></i>Record with microphone</h2>
+      <p class="text-secondary small">Speak a sentence for 2-4 seconds. Your browser captures the audio and
+        converts it to WAV before upload, so no external service is involved.</p>
+      <div class="d-flex gap-2 flex-wrap">
+        <button id="startRecording" class="btn btn-info fw-semibold" type="button">
+          <i class="bi bi-record-circle me-1"></i>Start recording
+        </button>
+        <button id="stopRecording" class="btn btn-outline-info" type="button" disabled>
+          <i class="bi bi-stop-circle me-1"></i>Stop &amp; analyze
+        </button>
+      </div>
+      <div class="mt-3 small text-secondary" id="recordStatus">Ready when you are.</div>
+      <audio id="recordPreview" class="w-100 mt-3 d-none" controls></audio>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card h-100 p-4">
+      <h2 class="h5 mb-3"><i class="bi bi-upload text-info me-2"></i>Upload an audio file</h2>
+      <form id="uploadForm" action="{{ url_for('analyze') }}" method="post" enctype="multipart/form-data">
+        <label class="form-label text-secondary small" for="audioFile">WAV, MP3, FLAC, OGG, M4A, WEBM or OPUS &middot; up to 25 MB</label>
+        <input class="form-control" type="file"
+               id="audioFile" name="audio" accept=".wav,.mp3,.flac,.ogg,.m4a,.webm,.opus,audio/*" required>
+        <button class="btn btn-info fw-semibold mt-3" type="submit" id="uploadSubmit">
+          <i class="bi bi-cpu me-1"></i>Analyze file
+        </button>
+      </form>
+      <div class="mt-3 small text-secondary" id="uploadStatus"></div>
+    </div>
+  </div>
+</div>
+
+<div class="card p-4 mt-4">
+  <h2 class="h5 mb-3"><i class="bi bi-list-check text-info me-2"></i>How quality is graded</h2>
+  <div class="row g-3 small">
+    {% for label, text in criteria.items() %}
+    <div class="col-md-4">
+      <div class="border border-secondary rounded p-3 h-100">
+        <span class="badge grade-{{ label|lower }} mb-2">{{ label }}</span>
+        <div class="text-secondary">{{ text }}</div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="card p-4 mt-4">
+  <h2 class="h5 mb-3"><i class="bi bi-diagram-3 text-info me-2"></i>How it works</h2>
+  <ol class="text-secondary small mb-0">
+    <li>Preprocessing converts the clip to mono, resamples to 8 kHz, trims silence and normalizes level.</li>
+    <li>74 numeric features are computed with librosa (MFCC, deltas, Mel energy, ZCR, RMS, centroid, bandwidth, flatness, rolloff).</li>
+    <li>A random forest trained on the labelled NOIZEUS corpus grades quality and decides whether noise is present.</li>
+    <li>Noisy clips pass through spectral-gating noise reduction, and both versions are offered for playback.</li>
+  </ol>
+</div>
+{% endblock %}

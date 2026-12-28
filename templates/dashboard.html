@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Dashboard | Speech Quality &amp; Noise Detection{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+  <h1 class="h3 mb-0"><i class="bi bi-speedometer2 text-info me-2"></i>Model evaluation dashboard</h1>
+  <a class="btn btn-outline-info btn-sm" href="{{ url_for('index') }}"><i class="bi bi-arrow-left me-1"></i>Analyze audio</a>
+</div>
+
+{% if startup_error %}
+<div class="alert alert-warning">{{ startup_error }}</div>
+{% endif %}
+
+{% if not metrics %}
+<div class="card p-4">No evaluation metrics found yet. Run <code>python3 train_model.py</code> and reload this page.</div>
+{% else %}
+
+<div class="row g-4 mb-4">
+  <div class="col-md-4">
+    <div class="card p-4 h-100 stat-card">
+      <div class="text-secondary small">Quality grade &middot; test accuracy</div>
+      <div class="display-6 fw-bold text-info">{{ '%.1f'|format(metrics.quality_model.test_accuracy * 100) }}%</div>
+      <div class="small text-secondary">macro F1 {{ '%.3f'|format(metrics.quality_model.test_f1_macro) }} &middot;
+          {{ metrics.quality_model.confusion_matrix.labels|length }} classes</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card p-4 h-100 stat-card">
+      <div class="text-secondary small">Noise detection &middot; test accuracy</div>
+      <div class="display-6 fw-bold text-info">{{ '%.1f'|format(metrics.noise_model.test_accuracy * 100) }}%</div>
+      <div class="small text-secondary">macro F1 {{ '%.3f'|format(metrics.noise_model.test_f1_macro) }}</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card p-4 h-100 stat-card">
+      <div class="text-secondary small">Cross-validation (5 folds, sentence-disjoint)</div>
+      <div class="fw-bold fs-4">{{ '%.1f'|format(metrics.quality_model.cv_accuracy_mean * 100) }}% &plusmn; {{ '%.1f'|format(metrics.quality_model.cv_accuracy_std * 100) }}</div>
+      <div class="small text-secondary">noise model {{ '%.1f'|format(metrics.noise_model.cv_accuracy_mean * 100) }}% &plusmn; {{ '%.1f'|format(metrics.noise_model.cv_accuracy_std * 100) }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="card p-4 h-100">
+      <h2 class="h6 text-secondary text-uppercase">Quality model &middot; held-out test set</h2>
+      <table class="table table-sm table-striped align-middle">
+        <thead><tr><th>Metric</th><th>Value</th></tr></thead>
+        <tbody>
+          <tr><td>Accuracy</td><td>{{ '%.3f'|format(metrics.quality_model.test_accuracy) }}</td></tr>
+          <tr><td>Precision (macro)</td><td>{{ '%.3f'|format(metrics.quality_model.test_precision_macro) }}</td></tr>
+          <tr><td>Recall (macro)</td><td>{{ '%.3f'|format(metrics.quality_model.test_recall_macro) }}</td></tr>
+          <tr><td>F1-score (macro)</td><td>{{ '%.3f'|format(metrics.quality_model.test_f1_macro) }}</td></tr>
+          <tr><td>Precision (CV macro)</td><td>{{ '%.3f'|format(metrics.quality_model.cv_precision_macro_mean) }}</td></tr>
+          <tr><td>Recall (CV macro)</td><td>{{ '%.3f'|format(metrics.quality_model.cv_recall_macro_mean) }}</td></tr>
+        </tbody>
+      </table>
+      <h3 class="h6 text-secondary text-uppercase mt-3">Confusion matrix (rows = truth)</h3>
+      <table class="table table-sm table-bordered table-light text-center">
+        <thead><tr><th></th>{% for label in metrics.quality_model.confusion_matrix['labels'] %}<th>{{ label }}</th>{% endfor %}</tr></thead>
+        <tbody>
+          {% for row in metrics.quality_model.confusion_matrix['values'] %}
+          {% set truth_index = loop.index0 %}
+          <tr>
+            <th class="text-secondary">{{ metrics.quality_model.confusion_matrix['labels'][truth_index] }}</th>
+            {% for cell in row %}<td class="{% if loop.index0 == truth_index and cell > 0 %}text-success fw-bold{% endif %}">{{ cell }}</td>{% endfor %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card p-4 h-100">
+      <h2 class="h6 text-secondary text-uppercase">Noise model &middot; held-out test set</h2>
+      <table class="table table-sm table-striped align-middle">
+        <thead><tr><th>Metric</th><th>Value</th></tr></thead>
+        <tbody>
+          <tr><td>Accuracy</td><td>{{ '%.3f'|format(metrics.noise_model.test_accuracy) }}</td></tr>
+          <tr><td>Precision (macro)</td><td>{{ '%.3f'|format(metrics.noise_model.test_precision_macro) }}</td></tr>
+          <tr><td>Recall (macro)</td><td>{{ '%.3f'|format(metrics.noise_model.test_recall_macro) }}</td></tr>
+          <tr><td>F1-score (macro)</td><td>{{ '%.3f'|format(metrics.noise_model.test_f1_macro) }}</td></tr>
+        </tbody>
+      </table>
+      <h3 class="h6 text-secondary text-uppercase mt-3">Most informative features</h3>
+      <table class="table table-sm table-striped">
+        <thead><tr><th>Feature</th><th>Importance</th></tr></thead>
+        <tbody>
+          {% for item in metrics.top_features %}
+          <tr><td><code>{{ item.feature }}</code></td><td>{{ '%.4f'|format(item.importance) }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="card p-4 mt-4">
+  <h2 class="h6 text-secondary text-uppercase mb-3">Dataset and protocol</h2>
+  <div class="row g-3 small">
+    <div class="col-md-6">
+      <ul class="text-secondary mb-0">
+        <li>Clips: {{ metrics.dataset.total_clips }} &middot; sample rate {{ metrics.dataset.sample_rate_hz }} Hz</li>
+        <li>Class counts: {{ metrics.dataset.class_counts }}</li>
+        <li>Noise-present counts (0 = clean, 1 = noisy): {{ metrics.dataset.noise_counts }}</li>
+        <li>SNR levels in corpus: {{ metrics.dataset.snr_levels_db }} dB (99 = clean)</li>
+      </ul>
+    </div>
+    <div class="col-md-6">
+      <div class="text-secondary">{{ metrics.evaluation_protocol }}</div>
+      <div class="text-secondary mt-2">Classifier: {{ metrics.classifier }} &middot; {{ metrics.feature_count }} features.</div>
+      <div class="text-secondary mt-2">Trained: {{ metrics.generated_at }}</div>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

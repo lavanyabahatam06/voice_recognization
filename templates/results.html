@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}Results | Speech Quality &amp; Noise Detection{% endblock %}
+{% block content %}
+
+{% if error %}
+<div class="card p-4 border-warning">
+  <h1 class="h5 text-warning"><i class="bi bi-exclamation-triangle me-2"></i>Analysis could not be completed</h1>
+  <p class="text-secondary mb-3">{{ error }}</p>
+  <a class="btn btn-outline-info" href="{{ url_for('index') }}"><i class="bi bi-arrow-left me-1"></i>Try another recording</a>
+</div>
+{% else %}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+  <h1 class="h3 mb-0"><i class="bi bi-clipboard2-data text-info me-2"></i>Analysis results</h1>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-info btn-sm" href="{{ url_for('index') }}"><i class="bi bi-arrow-repeat me-1"></i>New analysis</a>
+    <a class="btn btn-outline-info btn-sm" href="{{ url_for('dashboard') }}"><i class="bi bi-speedometer2 me-1"></i>Dashboard</a>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card p-4 h-100 stat-card text-center">
+      <div class="text-secondary small">Speech quality grade</div>
+      <div class="display-5 fw-bold grade-text-{{ quality|lower }} mt-2">{{ quality }}</div>
+      <div class="small text-secondary mt-2">{{ criteria[quality] }}</div>
+      <div class="mt-3 small">
+        {% for cls, prob in quality_probabilities.items() %}
+        <div class="d-flex justify-content-between"><span>{{ cls }}</span><span>{{ '%.0f'|format(prob * 100) }}%</span></div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card p-4 h-100 stat-card text-center">
+      <div class="text-secondary small">Background noise</div>
+      {% if noise_present %}
+      <div class="display-5 fw-bold text-warning mt-2"><i class="bi bi-noise"></i>Detected</div>
+      <div class="small text-secondary mt-2">Noise probability {{ '%.0f'|format(noise_probability * 100) }}%</div>
+      {% else %}
+      <div class="display-5 fw-bold text-success mt-2"><i class="bi bi-check2-circle"></i>Not detected</div>
+      <div class="small text-secondary mt-2">Clean recording probability {{ '%.0f'|format((1 - noise_probability) * 100) }}%</div>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card p-4 h-100 stat-card text-center">
+      <div class="text-secondary small">Clip details</div>
+      <div class="mt-3 small text-start">
+        <div class="d-flex justify-content-between"><span class="text-secondary">File</span><span class="text-break text-end">{{ filename }}</span></div>
+        <div class="d-flex justify-content-between"><span class="text-secondary">Duration</span><span>{{ duration_s }} s</span></div>
+        <div class="d-flex justify-content-between"><span class="text-secondary">Source rate</span><span>{{ sample_rate }} Hz</span></div>
+        <div class="d-flex justify-content-between"><span class="text-secondary">Analysed at</span><span>{{ analysis_sample_rate }} Hz</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mt-1">
+  <div class="col-lg-6">
+    <div class="card p-4 h-100">
+      <h2 class="h6 text-secondary text-uppercase">Original audio</h2>
+      <audio class="w-100 mt-2" controls src="{{ url_for('static', filename=original_rel_path) }}"></audio>
+      {% if enhanced_rel_path %}
+      <h2 class="h6 text-secondary text-uppercase mt-4">Enhanced audio (spectral gating)</h2>
+      <audio class="w-100 mt-2" controls src="{{ url_for('static', filename=enhanced_rel_path) }}"></audio>
+      {% else %}
+      <div class="alert alert-success small mt-4 mb-0">
+        <i class="bi bi-check2-circle me-1"></i>No enhancement applied: the model found no significant noise, so the original is already the best version.
+      </div>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card p-4 h-100">
+      <h2 class="h6 text-secondary text-uppercase">Before / after comparison</h2>
+      {% if enhanced_rel_path %}
+      <table class="table table-sm table-striped align-middle small">
+        <thead><tr><th>Measure</th><th>Original</th><th>Enhanced</th></tr></thead>
+        <tbody>
+          <tr><td>Model quality grade</td><td>{{ quality }}</td><td>{{ enhanced_quality }}</td></tr>
+          <tr><td>Noise floor ratio (quiet/active energy)</td><td>{{ floor_ratio_before }}</td><td>{{ floor_ratio_after }}</td></tr>
+          <tr><td>Noise floor reduction</td><td colspan="2">{{ improvement_percent }}%</td></tr>
+        </tbody>
+      </table>
+      <p class="text-secondary small mb-0">A lower noise-floor ratio after enhancement means the quiet, noise-only
+        parts of the clip carry less energy relative to speech; the grade column shows what the trained model
+        thinks of the denoised version.</p>
+      {% else %}
+      <table class="table table-sm table-striped small align-middle">
+        <tbody>
+          <tr><td>Noise floor ratio (quiet/active energy)</td><td>{{ floor_ratio_before }}</td></tr>
+          <tr><td>Quality grade</td><td>{{ quality }}</td></tr>
+        </tbody>
+      </table>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="card p-4 mt-4">
+  <h2 class="h6 text-secondary text-uppercase mb-3">Extracted audio features ({{ feature_rows|length }} inputs to the model)</h2>
+  <div class="table-responsive" style="max-height: 26rem;">
+    <table class="table table-sm table-striped table-hover align-middle small">
+      <thead class="position-sticky top-0"><tr><th>Feature</th><th>Value</th><th>What it measures</th></tr></thead>
+      <tbody>
+        {% for row in feature_rows %}
+        <tr><td><code>{{ row.name }}</code></td><td>{{ row.value }}</td><td class="text-secondary">{{ row.description }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

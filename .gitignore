@@ -1,0 +1,17 @@
+# Byte-compiled / caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Virtual environments
+.venv/
+
+# User uploads and generated audio (keep the directories, ignore contents)
+static/uploads/*
+!static/uploads/.gitkeep
+static/enhanced/*
+!static/enhanced/.gitkeep
+
+# Optional local artifacts
+dataset/noizeus/archives/
+dataset/noizeus/extracted/
